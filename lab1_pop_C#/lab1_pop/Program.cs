@@ -1,80 +1,40 @@
 ﻿using System;
-using System.Numerics;
-using System.Threading;
 
-namespace threaddemo
+namespace ThreadSharp
 {
-    class Program
+    class Entry
     {
-        static void Main(string[] args)
+        static void Main()
         {
-            Console.WriteLine("Введіть крок для зростання послідовності (ціле число):");
-            string stepInput = Console.ReadLine();
-
-            if (!int.TryParse(stepInput, out int step))
-            {
-                Console.WriteLine("Помилка вводу. Буде використано крок за замовчуванням: 1");
-                step = 1;
-            }
-
-            Console.WriteLine("Введіть через пробіл секунди існування для кожного потоку:");
+            Console.Write("Введіть тривалість життя кожного потоку в секундах, розділивши їх пробілами: ");
             string input = Console.ReadLine();
 
-            if (string.IsNullOrWhiteSpace(input)) return;
+            string[] timeStrings = input.Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            int[] threadDurations = new int[timeStrings.Length];
 
-            string[] parts = input.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-
-            int idCounter = 1;
-            foreach (string part in parts)
+            for (int i = 0; i < timeStrings.Length; i++)
             {
-                if (int.TryParse(part, out int seconds))
+                if (!int.TryParse(timeStrings[i], out threadDurations[i]))
                 {
-                    ThreadDemoProcess process = new ThreadDemoProcess(idCounter, seconds, step);
-                    process.Start();
-                    idCounter++;
+                    Console.WriteLine($"Виявлено недійсний вхідний параметр: '{timeStrings[i]}'.");
+                    threadDurations[i] = 1;
                 }
             }
-        }
-    }
 
-    class ThreadDemoProcess
-    {
-        private int id;
-        private int seconds;
-        private int step;
-        private volatile bool canStop = false;
+            Console.Write("Введіть крок для числової послідовності: ");
+            int sequenceStep;
 
-        public ThreadDemoProcess(int id, int seconds, int step)
-        {
-            this.id = id;
-            this.seconds = seconds;
-            this.step = step;
-        }
-
-        public void Start()
-        {
-            (new Thread(Calculator)).Start();
-            (new Thread(Stoper)).Start();
-        }
-
-        void Calculator()
-        {
-            BigInteger sum = 0;
-            long count = 0;
-
-            do
+            if (!int.TryParse(Console.ReadLine(), out sequenceStep))
             {
-                sum += step;
-                count++;
-            } while (!canStop);
+                Console.WriteLine("Неправильний введений крок.");
+                sequenceStep = 1;
+            }
 
-            Console.WriteLine($"[Потік {id}] - Знайдена сума: [{sum}], Кількість використаних елементів: [{count}]");
-        }
-
-        public void Stoper()
-        {
-            Thread.Sleep(seconds * 1000);
-            canStop = true;
+            ThreadManager manager = new ThreadManager(sequenceStep, threadDurations);
+            manager.StartProcessing();
+             
+            Console.WriteLine("\nВсі потоки завершили свої завдання. Натисніть будь-яку клавішу, щоб вийти.");
+            Console.ReadKey();
         }
     }
 }

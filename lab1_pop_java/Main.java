@@ -1,84 +1,38 @@
-import java.math.BigInteger;
 import java.util.Scanner;
 
 public class Main {
-    public static void main(String[] args) {
+    public static void main() {
         Scanner scanner = new Scanner(System.in);
 
-        System.out.println("Введіть крок для зростання послідовності (ціле число):");
-        int step = 1;
-        try {
-            step = Integer.parseInt(scanner.nextLine().trim());
-        } catch (NumberFormatException e) {
-            System.out.println("Помилка вводу. Буде використано крок за замовчуванням: 1");
-        }
+        System.out.print("Введіть тривалість життя кожного потоку в секундах, розділивши їх пробілами: ");
+        String input = scanner.nextLine();
 
-        System.out.println("Введіть через пробіл секунди існування для кожного потоку:");
-        String input = scanner.nextLine().trim();
+        String[] timeStrings = input.trim().split("\\s+");
+        int[] threadDurations = new int[timeStrings.length];
 
-        if (input.isEmpty()) {
-            System.out.println("Ви не ввели значення.");
-            scanner.close();
-            return;
-        }
-
-        String[] parts = input.split("\\s+");
-        int idCounter = 1;
-
-        for (String part : parts) {
+        for (int i = 0; i < timeStrings.length; i++) {
             try {
-                int seconds = Integer.parseInt(part);
-                
-                ThreadDemoProcess process = new ThreadDemoProcess(idCounter, seconds, step);
-                process.start();
-                
-                idCounter++;
+                threadDurations[i] = Integer.parseInt(timeStrings[i]);
             } catch (NumberFormatException e) {
-                System.out.println("Пропущено некоректне значення: " + part);
+                System.out.printf("Invalid input detected: '%s'. Defaulting to 1 second.%n", timeStrings[i]);
+                threadDurations[i] = 1;
             }
         }
+
+        System.out.print("Введіть крок для числової послідовності: ");
+        int sequenceStep;
         
-        scanner.close();
-    }
-}
-
-class ThreadDemoProcess {
-    private final int id;
-    private final int seconds;
-    private final int step;
-    private volatile boolean canStop = false;
-
-    public ThreadDemoProcess(int id, int seconds, int step) {
-        this.id = id;
-        this.seconds = seconds;
-        this.step = step;
-    }
-
-    public void start() {
-        new Thread(this::calculator).start();
-        new Thread(this::stoper).start();
-    }
-
-    private void calculator() {
-        BigInteger sum = BigInteger.ZERO;
-        long count = 0;
-        long current = 0;
-
-        do {
-            sum = sum.add(BigInteger.valueOf(step));
-            count++;
-        } while (!canStop);
-
-        System.out.printf("[Потік %d] - Знайдена сума: [%s], Кількість використаних елементів: [%d]%n", 
-                          id, sum.toString(), count);
-    }
-
-    private void stoper() {
         try {
-            Thread.sleep(seconds * 1000L);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+            sequenceStep = Integer.parseInt(scanner.nextLine());
+        } catch (NumberFormatException e) {
+            System.out.println("[Warning] Invalid step input. Defaulting to 1.");
+            sequenceStep = 1;
         }
-        canStop = true;
+
+        ThreadManager manager = new ThreadManager(sequenceStep, threadDurations);
+        manager.startProcessing();
+
+        System.out.println("\nВсі потоки завершили свої завдання.");
+        scanner.close();
     }
 }
